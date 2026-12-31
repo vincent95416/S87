@@ -90,7 +90,7 @@
 | 檔案 | 行數 | 職責 | 何時載入 | 誰依賴誰 |
 |------|------|------|----------|----------|
 | `conftest.py`（rootdir） | 7 | **只註冊 CLI 選項**：`pytest_addoption` 加上 `--env`、`--site`、`--game` | pytest 啟動時最先掃 rootdir conftest；`pytest_addoption` 依 pytest 規範只能寫在最上層 conftest | 無依賴，是最上游 |
-| `tests/conftest.py` | 181 | **核心層**：<br>• pytest hook `test_report`（把測試結果附加到 request.node）<br>• trace fixture（`trace_handler` autouse、`trace_session_dir`）<br>• 共用 fixture：`config`、`context`、`page`、`e2e_logged_in_page`、`e2e_auth_token`、`e2e_main_page`、`api_manager` | 掃到 `tests/` 底下任一測試時載入 | 讀取 rootdir 註冊的 CLI 選項；讀取 `env/*.ini` |
+| `tests/conftest.py` | 190 | **核心層**：<br>• trace fixture（`trace_handler` autouse、`trace_session_dir`）——判斷失敗靠 pytest-playwright 幫忙塞到 item 上的 `rep_setup/call/teardown`<br>• pytest hook `pytest_runtest_makereport`（失敗時把 API 呼叫資訊寫進 JUnit XML 給 notify.py 用）<br>• 共用 fixture：`config`、`context`、`page`、`e2e_logged_in_page`、`e2e_auth_token`、`e2e_main_page`、`api_manager` | 掃到 `tests/` 底下任一測試時載入 | 讀取 rootdir 註冊的 CLI 選項；讀取 `env/*.ini` |
 | `tests/spg/conftest.py` | 48 | **站點層覆寫**：`e2e_logged_in_page`（spg 走 API 拿 RedirectUrl，非表單登入）＋ `e2e_auth_token` | 只在 `tests/spg/` 底下的測試套用 | 依賴 `page`、`config`（由核心層提供） |
 | `tests/apicheck/conftest.py` | 8 | **測試類型層**：僅 `reset_agent_client` fixture（清掉 agent client session，讓後續 api_manager 從乾淨狀態重連） | 只在 `tests/apicheck/` 底下的測試套用 | 依賴 `api_manager`（由核心層提供） |
 
@@ -347,16 +347,16 @@ def test_menu(api_manager):
    - 成功 → `stop_chunk()` 丟棄片段
 4. **Session 結束**: `context.tracing.stop()` 關閉錄製
 
-**Hook 機制**
+**失敗判斷機制**
+
+pytest-playwright 內建的 `pytest_runtest_makereport` 已經在每個 phase 執行時把 TestReport 塞到 item 上（原始碼：`pytest_playwright/pytest_playwright.py:110-119`），conftest 不需自己實作：
+
 ```python
-@pytest.hookimpl(tryfirst=True, hookwrapper=True)
-def test_report(item, call):
-    outcome = yield
-    rep = outcome.get_result()
-    setattr(item, f"rep_{rep.when}", rep)  # 附加到 request.node
+# pytest-playwright 幫做的，等價寫法
+setattr(item, "rep_" + rep.when, rep)
 ```
 
-透過 `request.node.rep_call.failed` 判斷測試是否失敗。
+因此 `trace_handler` 直接讀 `request.node.rep_setup.failed / rep_call.failed / rep_teardown.failed` 判斷測試是否失敗。
 
 ## Web 服務架構
 

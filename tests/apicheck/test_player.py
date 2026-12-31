@@ -5,7 +5,7 @@ def test_front_config(api_manager):
     res_config = api_manager.player.front_config()
     assert res_config.status_code == 200
 
-    string = res_config.text
+    string = res_config.json()
     res_save = api_manager.player.front_save(string)
     assert res_save.json()["code"] == 200
 

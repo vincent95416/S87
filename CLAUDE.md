@@ -75,7 +75,7 @@ The framework supports multiple test targets with isolated Page Object Models:
 2. **Trace recording** (`trace_handler` fixture):
    - Automatically starts trace chunk for each test
    - Only saves trace file (to `traces/{timestamp}/{test_name}.zip`) if test fails
-   - Uses pytest hook `test_report` to detect test failure in setup/call/teardown phases
+   - Detects test failure by reading `rep_setup` / `rep_call` / `rep_teardown` on the test item — these are set by pytest-playwright's `pytest_runtest_makereport` hook (`pytest_playwright/pytest_playwright.py:110-119`), not our own conftest
 
 3. **Web service** (`webservice/main.py`):
    - FastAPI service with lock manager to prevent concurrent test execution per site

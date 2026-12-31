@@ -73,7 +73,7 @@ class AgentService(BaseService):
             raise Exception("子帳號建立失敗，請手動重現")
 
     def del_subadmin(self):
-        url = f"{self.base_url}/Mem/del"
+        url = f"{self.base_url}/Mem/DeleteMember"
         payload = {
             "mid": Config.Testdata.ts
         }
@@ -104,7 +104,7 @@ class AgentService(BaseService):
             raise Exception("建立失敗，請手動重現")
 
     def del_member(self, mid):
-        url = f"{self.base_url}/Mem/del"
+        url = f"{self.base_url}/Mem/DeleteMember"
         payload = {"mid": mid}
         return  self.client.post(url, data=payload)
 

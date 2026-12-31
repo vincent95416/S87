@@ -9,18 +9,10 @@ from src.pages.base_page import BasePage
 from src.apicheck.api_manager import APIManager
 
 # ====================================================================
-# Pytest Hook - 捕捉及追蹤測試結果
+# Pytest Hook
 # ====================================================================
-@pytest.hookimpl(tryfirst=True, hookwrapper=True)
-def test_report(item, call):
-    """
-    讓 fixture 可以知道測試是否失敗
-    """
-    outcome = yield
-    rep = outcome.get_result()      #把item.rep_call測試本體的結果附加到request.node上，讓fixture讀取
-    setattr(item, f"rep_{rep.when}", rep)
-
-
+# trace_handler 讀的 rep_setup / rep_call / rep_teardown 由 pytest-playwright 的
+# pytest_runtest_makereport 幫忙塞上 item，這裡不用自己實作。
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item, call):
     """
@@ -148,33 +140,10 @@ def context():
         browser.close()
 
 @pytest.fixture(scope="session")
-def page(context: BrowserContext, request, trace_session_dir):
+def page(context: BrowserContext):
     page = context.new_page()
     page.set_default_timeout(5000)
-
-    context.tracing.start_chunk()   #每個測試用start_chunk保存為獨立片段
     yield page
-    # # 檢查測試是否失敗（檢查所有階段）
-    # failed = False
-    #
-    # # 檢查 setup 階段
-    # if hasattr(request.node, 'rep_setup') and request.node.rep_setup.failed:
-    #     failed = True
-    # # 檢查 call 階段（測試本體）
-    # if hasattr(request.node, 'rep_call') and request.node.rep_call.failed:
-    #     failed = True
-    # # 檢查 teardown 階段
-    # if hasattr(request.node, 'rep_teardown') and request.node.rep_teardown.failed:
-    #     failed = True
-    #
-    # if failed:
-    #     # 只有在測試失敗時才建立 session 資料夾
-    #     os.makedirs(trace_session_dir, exist_ok=True)
-    #     test_name = request.node.name
-    #     trace_path = os.path.join(trace_session_dir, f"{test_name}.zip")
-    #     context.tracing.stop_chunk(path=trace_path)
-    # else:
-    #     context.tracing.stop_chunk()
     page.close()
 
 @pytest.fixture(scope="session")
